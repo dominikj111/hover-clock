@@ -14,7 +14,8 @@ library from source). Overlay hidden until triggered; shows on
 top-edge dwell (200 ms debounced) or `Super + T` (compositor-keybound on Wayland), dismisses
 on `Esc`, never takes focus, invisible to task switchers, auto-hides (debounced) on
 hot-area leave; clock widget (time/day/date), version label with GitHub-release check, fade
-in/out, centred placement. **Next: S12 (`--upgrade` CLI)** — then S05 (M4 — Calendar widget). Packaging: daemon
+in/out, centred placement. **Next: S12 (`--upgrade` CLI)** — then S13 (registration that
+survives an init switch) and S05 (M4 — Calendar widget). Packaging: daemon
 autostart fixed for DEs that never raise `graphical-session.target` (xfce on MX Linux —
 unit now wanted by `default.target` too); curl|sh release installer live
 (`scripts/install-release.sh`, S11).
@@ -215,6 +216,40 @@ unit now wanted by `default.target` too); curl|sh release installer live
 - **Note:** complements `scripts/upgrade.sh` (source installs — pull + rebuild); the CLI
   covers release-binary installs (the S09 path).
 - **Design refs:** §7.1 (CLI primary surface), §7.4 (control socket), S09 (existing upgrade path)
+- **Hand-off:** pending
+
+### S13 — Registration that survives an init switch (self-healing daemon start) ⬜
+
+- **Status:** ⬜ backlog
+- **Goal:** Never leave the daemon unregistered because the machine booted a different
+  init than the one present at install time. On a dual-init distro (e.g. MX Linux: SysVinit
+  vs `init=/lib/systemd/systemd`), the installer branches on `/proc/1/comm` **once**; if the
+  user later reboots under the other init — or a maintenance edit to
+  `GRUB_CMDLINE_LINUX_DEFAULT` drops the `init=` selector — the registered mechanism can
+  never fire, and the daemon silently stops auto-starting with no error anywhere.
+- **Observed failure (2026-10-19):** installed under systemd, unit enabled and symlinked in
+  both `.wants/` targets; a `GRUB_CMDLINE_LINUX_DEFAULT` rewrite removed
+  `init=/lib/systemd/systemd`, subsequent boots ran SysVinit, no systemd user manager
+  existed, `systemctl --user` could not connect and the unit never started. Re-running
+  `curl | sh` fixed it only because the installer then took the non-systemd branch and
+  wrote an XDG autostart entry — leaving the stale enabled unit behind, so a later
+  systemd boot would have run both and crash-looped one against `Restart=on-failure`.
+- **Deliverables:** (a) install-time fix — the installer writes the mechanism matching the
+  **current** init and removes the other one (stale unit + symlinks, or autostart entry),
+  so exactly one registration ever exists; (b) re-detection entry point — e.g. a
+  `--reinstall-service` flag (also reachable from `hover-clock --upgrade`, S12) that
+  re-runs registration only, no binary download, safe to run every boot;
+  (c) optional self-healing: a cheap init check at client/daemon startup, or a tiny
+  init-agnostic wrapper the desktop session always launches, so a mismatch is repaired
+  rather than merely reported; (d) README/DEPLOYMENT note on dual-init distros.
+- **Acceptance:** on a dual-init machine, install under init A → reboot under init B → the
+  daemon auto-starts with no user action; switching back to init A again leaves exactly one
+  live registration (no double start, no crash-loop); `--reinstall-service` is idempotent
+  and needs no network; a stale registration is reported or removed, never silently left.
+- **Note:** plain reinstalling already works but is a manual, network-using heal — the
+  story closes the gap, it does not change the failure mode of the binary itself.
+- **Design refs:** §7.4 (single-instance guard), `scripts/install-release.sh` registration
+  branch, `scripts/uninstall.sh` (trace removal), S11
 - **Hand-off:** pending
 
 ## Later (private exploration)
