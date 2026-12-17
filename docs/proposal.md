@@ -468,7 +468,7 @@ the first raised target pulls the daemon in, the second finds it already active 
 exactly one start on every DE. `DISPLAY`/`XAUTHORITY` reach the user manager at
 login via `pam_systemd` (GDM/lightdm/SDDM all do this), so the daemon connects at
 `default.target` without hardcoding a display. See
-`roadmap/handoffs/04-autostart-fix.md`.
+`roadmap/followups/04-autostart-fix.md`.
 
 ### 17.3 Wayland
 

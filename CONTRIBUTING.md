@@ -37,7 +37,7 @@ runs under XWayland with degraded stacking — see proposal §17.
 
 Work proceeds one story at a time off [`roadmap/ROADMAP.md`](./roadmap/ROADMAP.md):
 
-1. Pick the **current story card** and read its hand-off (`roadmap/handoffs/`).
+1. Pick the **current story card** and read its hand-off (`roadmap/followups/`).
 2. Read the proposal **§ cited on the card** (use `docs/index.md` to navigate).
 3. **Trace the existing code** before writing anything — backends live in `src/backend/`
    behind trait facades (`src/backend/mod.rs`).
